@@ -1,0 +1,29 @@
+name: command
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  pull-requests: write
+  checks: read
+  statuses: read
+  contents: read
+jobs:
+  lint:
+    if: ${{ github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: github/command@v2
+        id: cmd
+        with:
+          command: ".lint"
+          allow_forks: "true"
+      - if: ${{ steps.cmd.outputs.continue == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.cmd.outputs.sha }}
+          persist-credentials: false
+      - if: ${{ steps.cmd.outputs.continue == 'true' }}
+        name: OPERATE
+        run: |
+          echo "=== OPERATING ON $(git rev-parse HEAD) ==="
+          cat DEPLOY_MARKER
